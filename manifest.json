@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "AI Vocabulary Builder",
+  "version": "2.1",
+  "description": "ترجمه آنی کلمات با پرامپت قابل شخصی‌سازی",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.style.css"]
+    }
+  ]
+}
