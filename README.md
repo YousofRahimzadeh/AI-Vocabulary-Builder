@@ -1,81 +1,89 @@
-# AI Vocabulary Builder — افزونه کروم (نسخه ۲)
+# 🧠 AI Vocabulary Builder — Chrome Extension
 
-افزونه‌ای برای مرورگر کروم که با انتخاب هر کلمه یا عبارتی در هر صفحه‌ی وب، معنی و مثال آن را با کمک هوش مصنوعی Gemini دقیقاً بالای همان متن نمایش می‌دهد. پرامپت مورد استفاده هم کاملاً قابل شخصی‌سازیه.
+> Select any word or phrase on any webpage and get an instant AI-powered translation and example — right above the text you selected.
 
-## فایل‌های پروژه
-
-| فایل | وظیفه |
-|---|---|
-| `manifest.json` | تنظیمات و مجوزهای Manifest V3 |
-| `background.js` | ارتباط مستقیم با Gemini API و پردازش پاسخ |
-| `content.js` | تشخیص متن انتخاب‌شده، محاسبه موقعیت و ساخت پاپ‌آپ |
-| `content.style.css` | استایل و انیمیشن پاپ‌آپ شناور روی صفحه |
-| `popup.html` / `popup.js` | صفحه‌ی تنظیمات افزونه برای ویرایش پرامپت |
+A lightweight Chrome extension that connects directly to the **Gemini API** and shows a small floating popup with the meaning and a usage example. The prompt sent to the AI is fully customizable from the extension's settings.
 
 ---
 
-## مرحله ۱: گرفتن API Key رایگان از Gemini
+## 📁 Project Structure
 
-1. وارد سایت [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) بشید و با اکانت گوگل خودتون وارد بشید.
-2. اگر برای اولین‌باره وارد AI Studio می‌شید، ممکنه از شما بخواد شرایط استفاده (Terms of Service) رو تایید کنید.
-3. روی دکمه‌ی **Create API key** بزنید.
-4. یه پروژه‌ی گوگل کلاود جدید بسازید یا یکی از پروژه‌های موجودتون رو انتخاب کنید.
-5. کلید ساخته‌شده رو کپی کنید — یه رشته‌ست که با `AIza` شروع می‌شه.
+| File | Purpose |
+|---|---|
+| `manifest.json` | Manifest V3 config & permissions |
+| `background.js` | Talks directly to the Gemini API and handles the response |
+| `content.js` | Detects the selected text, positions the popup, renders the result |
+| `content.style.css` | Styling & animations for the floating popup |
+| `popup.html` / `popup.js` | The extension's settings page for editing the prompt |
 
-> ⚠️ **نکات امنیتی مهم:**
-> - این کلید رو مثل یه پسورد در نظر بگیرید و جایی مثل گیت‌هاب پابلیک منتشرش نکنید.
-> - Gemini یه سطح رایگان (Free tier) داره که برای استفاده‌ی شخصی از این افزونه کافیه، ولی محدودیت تعداد درخواست در روز و دقیقه داره. اگه با پیام خطای مربوط به Rate Limit مواجه شدید یعنی سقف مجاز رو رد کردید.
-> - چون در این نسخه از افزونه، کلید مستقیماً داخل `background.js` قرار می‌گیره، **این روش فقط برای استفاده‌ی شخصی و تست مناسبه**، نه توزیع عمومی افزونه؛ چون هرکسی که کد افزونه رو ببینه به کلید هم دسترسی داره.
+---
 
-## مرحله ۲: قرار دادن Key داخل پروژه
+## 🔑 Step 1 — Get a Free Gemini API Key
 
-1. فایل `background.js` رو با یه ویرایشگر متن (مثل VS Code یا حتی Notepad) باز کنید.
-2. خط اول رو پیدا کنید:
+1. Go to [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) and sign in with your Google account.
+2. If it's your first time in AI Studio, you may be asked to accept the Terms of Service.
+3. Click **Create API key**.
+4. Create a new Google Cloud project, or pick an existing one.
+5. Copy the generated key — it's a string starting with `AIza`.
+
+> ⚠️ **Security notes**
+> - Treat this key like a password. Never commit it to a public repo (GitHub, etc.).
+> - Gemini's free tier is enough for personal use of this extension, but has request-per-minute and request-per-day limits. If you get an error, you may have hit that limit.
+> - In this version of the extension, the key is hardcoded directly inside `background.js`. **This approach is fine for personal/local use only** — not for public distribution, since anyone who inspects the extension's code can read the key.
+
+## 🛠️ Step 2 — Add Your Key to the Project
+
+1. Open `background.js` in any text editor (VS Code, Notepad, etc.).
+2. Find the first line:
    ```js
    const GEMINI_API_KEY = "YOUR_API_KEY_HERE";
    ```
-3. عبارت `YOUR_API_KEY_HERE` رو با کلیدی که در مرحله‌ی قبل کپی کردید جایگزین کنید و فایل رو ذخیره کنید.
+3. Replace `YOUR_API_KEY_HERE` with the key you copied, then save the file.
 
-## مرحله ۳: نصب افزونه به‌صورت لوکال روی کروم (Load Unpacked)
+## 📦 Step 3 — Install Locally on Chrome (Load Unpacked)
 
-1. فایل زیپ پروژه رو دانلود و در یه پوشه Extract (استخراج) کنید.
-2. مرورگر کروم رو باز کرده و در نوار آدرس این رو وارد کنید:
+1. Download the project zip and **extract** it into a folder.
+2. Open Chrome and go to:
    ```
    chrome://extensions
    ```
-3. گوشه‌ی بالا-راست صفحه، سوییچ **Developer mode** (حالت توسعه‌دهنده) رو فعال کنید.
-4. روی دکمه‌ی **Load unpacked** کلیک کنید.
-5. پوشه‌ای که فایل‌های پروژه (`manifest.json` و بقیه) داخلشه رو انتخاب کنید.
-6. افزونه به لیست اضافه می‌شه و آیکونش رو کنار نوار آدرس کروم می‌بینید.
+3. Toggle on **Developer mode** in the top-right corner.
+4. Click **Load unpacked**.
+5. Select the folder containing the project files (`manifest.json` and the rest).
+6. The extension is now added — its icon should appear near the address bar.
 
-> 💡 اگه آیکون افزونه دیده نشد، روی آیکون پازل (Extensions) کنار نوار آدرس بزنید و افزونه رو Pin کنید.
+> 💡 If you don't see the icon, click the puzzle-piece **Extensions** icon in the toolbar and pin it.
 
-## مرحله ۴: تست کردن
+## ✅ Step 4 — Try It Out
 
-1. هر صفحه‌ی وبی رو باز کنید (مثلاً یه مقاله‌ی انگلیسی).
-2. یه کلمه یا عبارت رو با ماوس انتخاب (Select) کنید.
-3. پاپ‌آپ کوچیکی بالای متن ظاهر می‌شه و بعد از چند لحظه معنی و مثال رو نشون می‌ده.
+1. Open any webpage (e.g. an article in English).
+2. Select a word or phrase with your mouse.
+3. A small popup appears right above the selection and shows the meaning + example after a moment.
 
-## شخصی‌سازی پرامپت
+## ✏️ Customizing the Prompt
 
-1. روی آیکون افزونه در نوار کروم کلیک کنید.
-2. متن پرامپت پیش‌فرض رو ببینید و هرجور که می‌خواید تغییرش بدید (عبارت `{text}` جای کلمه‌ی انتخابی کاربر قرار می‌گیره و نباید حذف بشه).
-3. روی **ذخیره تغییرات** بزنید.
+1. Click the extension's icon in the Chrome toolbar.
+2. Edit the default prompt however you like — keep the `{text}` placeholder, it gets replaced with the word the user selects.
+3. Click **Save Changes**.
 
 ---
 
-## به‌روزرسانی افزونه بعد از تغییر فایل‌ها
+## 🔄 Reloading After Editing Files
 
-اگه فایل‌های پروژه رو دستی تغییر دادید (مثلاً همین پرامپت یا کلید API):
+If you manually edit any project file (the prompt, the API key, styling, etc.):
 
-1. به `chrome://extensions` برید.
-2. روی دکمه‌ی Refresh (🔄) کارت افزونه بزنید — نیازی به Remove و نصب دوباره نیست.
+1. Go to `chrome://extensions`.
+2. Click the Refresh (🔄) button on the extension's card — no need to remove and reinstall.
 
-## عیب‌یابی سریع
+## 🩹 Quick Troubleshooting
 
-| مشکل | راه‌حل احتمالی |
+| Issue | Likely fix |
 |---|---|
-| پاپ‌آپ اصلاً باز نمی‌شه | مطمئن شید افزونه در `chrome://extensions` فعال (Enabled) هست |
-| پیام «خطا در پردازش پاسخ» نمایش داده می‌شه | کلید API رو چک کنید؛ ممکنه اشتباه کپی شده یا منقضی/غیرفعال باشه |
-| خطای مربوط به Rate Limit | چند دقیقه صبر کنید یا تعداد درخواست‌های روزانه رو در داشبورد AI Studio بررسی کنید |
-| استایل پاپ‌آپ اعمال نمی‌شه | مطمئن شید نام فایل CSS دقیقاً با چیزی که در `manifest.json` نوشته شده یکیه |
+| Popup never appears | Make sure the extension is **Enabled** on `chrome://extensions` |
+| "Error processing AI response" message | Double-check your API key — it may be mistyped, expired, or disabled |
+| Rate limit error | Wait a few minutes, or check your daily usage in the AI Studio dashboard |
+| Popup styling isn't applied | Make sure the CSS filename exactly matches what's referenced in `manifest.json` |
+
+---
+
+<p align="center"><sub>Built with 🩵 for painless vocabulary learning while browsing.</sub></p>
