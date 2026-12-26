@@ -1029,6 +1029,13 @@ async def on_undo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await query.answer()
 
 
+@owner_only
+async def on_non_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if update.message is None:
+        return
+    await update.message.reply_text("فقط پیام متنی پشتیبانی می‌شود؛ یک کلمه یا متن انگلیسی بفرست 🙏")
+
+
 def register_handlers(app: Application) -> None:
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("help", cmd_help))
@@ -1057,4 +1064,5 @@ def register_handlers(app: Application) -> None:
     app.add_handler(CallbackQueryHandler(on_delete_confirm, pattern=r"^d:"))
     app.add_handler(CallbackQueryHandler(on_pending, pattern=r"^p:"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
+    app.add_handler(MessageHandler(filters.UpdateType.MESSAGE & ~filters.TEXT & ~filters.COMMAND, on_non_text))
     app.add_handler(MessageHandler(filters.COMMAND, on_unknown_command))

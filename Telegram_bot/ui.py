@@ -127,9 +127,9 @@ def format_result(result: dict[str, Any], tz: Any, now: datetime | None = None) 
     total = len(result["session"]["questions"])
     lines = [f"📝 سؤال {result['q_index'] + 1} از {total} — {question['word']}", ""]
     if answer["correct"]:
-        lines.append(f"✅ درست! (امتیاز: {rating_name(answer['rating'])})")
+        lines.append("✅ درست!")
     else:
-        lines.append(f"❌ اشتباه! (امتیاز: {rating_name(answer['rating'])})")
+        lines.append("❌ اشتباه!")
         if answer.get("chosen"):
             lines.append(f"✖️ پاسخ تو: {answer['chosen']}")
         correct_text = question["meaning"] if question["direction"] == "en_to_fa" else question["word"]

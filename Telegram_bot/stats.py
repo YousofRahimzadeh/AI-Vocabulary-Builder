@@ -6,7 +6,8 @@ from typing import Any
 from db import Database, ensure_utc, from_iso, local_day_bounds, to_iso, utcnow
 from fsrs_scheduler import ALL_STATES, STATE_NEW, card_from_word
 
-WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+# Persian weekday names indexed by datetime.weekday() (Monday == 0).
+WEEKDAYS = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه"]
 
 
 def compute_streaks(review_dates: set[date], today: date) -> tuple[int, int]:

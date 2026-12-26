@@ -112,7 +112,7 @@ def test_due_counts_and_seven_day_forecast(db):
     assert forecast[(today + timedelta(days=1)).isoformat()] == 1
     assert forecast[(today + timedelta(days=3)).isoformat()] == 1
     assert forecast[(today + timedelta(days=6)).isoformat()] == 0
-    assert stats["forecast"][0]["weekday"] == "Sat"
+    assert stats["forecast"][0]["weekday"] == "شنبه"
 
 
 def test_retention_30_days_excludes_older_reviews(db):
@@ -185,5 +185,5 @@ def test_format_stats_contains_forecast_bars(db):
     text = format_stats(get_stats(db, now))
     assert "پیشرفت واژگان" in text
     assert "پیش‌بینی ۷ روز آینده" in text
-    assert "Sun ▇" in text
+    assert "یکشنبه ▇" in text
     assert "استریک" in text

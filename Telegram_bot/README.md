@@ -173,7 +173,7 @@ A private, single-user Telegram bot that builds your English vocabulary:
 - accuracy (correct vs wrong) today and overall
 - current streak and longest streak of days with at least one review
 - estimated retention: actual recall rate over the last 30 days and average FSRS predicted retention
-- 7-day due forecast with text bars, e.g. `Sun ▇▇▇ 3`
+- 7-day due forecast with text bars, e.g. `یکشنبه ▇▇▇ 3`
 
 After each quiz finishes, the completion message includes a one-line summary (`score`, `streak`, `words due tomorrow`) and the same line is appended to `daily_stats.summary` for that local day. `daily_stats` is stored in SQLite and survives restarts; review counts/accuracy/streaks are computed from `review_log`.
 
