@@ -72,7 +72,17 @@ def build_application(
         daily_new_limit=config.daily_new_limit,
     )
     services = Services(config=config, db=db, ai=ai, fsrs=fsrs, quiz_service=quiz_service)
-    app = ApplicationBuilder().token(config.telegram_bot_token).post_init(post_init).build()
+    # Handle updates concurrently (bounded) so a slow Gemini call never freezes
+    # the bot while more messages or button taps queue up. All state mutations
+    # below stay safe because every read-modify-write block in the handlers and
+    # services is a synchronous block with no await inside.
+    app = (
+        ApplicationBuilder()
+        .token(config.telegram_bot_token)
+        .concurrent_updates(20)
+        .post_init(post_init)
+        .build()
+    )
     app.bot_data["services"] = services
     register_handlers(app)
     return app

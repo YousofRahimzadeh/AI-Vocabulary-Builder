@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import random
+import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -722,3 +724,108 @@ def test_build_application_exports_proxy_env(tmp_path, monkeypatch):
     )
     build_application(config, ai=FakeAI())
     assert os.environ["HTTPS_PROXY"] == "http://127.0.0.1:7890"
+
+
+# ---- concurrent update handling ----
+
+
+def test_build_application_enables_bounded_concurrent_updates(tmp_path):
+    from bot import build_application
+
+    config = Config(
+        telegram_bot_token="123456:ABCDEF",
+        gemini_api_key="test-key",
+        db_path=tmp_path / "bot.db",
+    )
+    app = build_application(config, ai=FakeAI())
+    assert app.concurrent_updates == 20
+
+
+def test_concurrent_double_tap_quiz_answer_grades_once(tmp_path):
+    services, application = _make_services(tmp_path, quiz_size=1)
+    services.db.add_or_update_word("apple", "سیب")
+    services.db.add_or_update_word("banana", "موز")
+    context = FakeContext(application)
+
+    asyncio.run(cmd_quiz(FakeUpdate(text="/quiz"), context))
+    callback_data = application.bot.sent[0]["reply_markup"].inline_keyboard[0][0].callback_data
+
+    query_a = FakeCallbackQuery(callback_data)
+    query_b = FakeCallbackQuery(callback_data)
+
+    async def double_tap() -> None:
+        await asyncio.gather(
+            on_quiz_answer(FakeUpdate(callback_query=query_a), context),
+            on_quiz_answer(FakeUpdate(callback_query=query_b), context),
+        )
+
+    asyncio.run(double_tap())
+
+    logs = services.db.conn.execute("SELECT rating FROM review_log").fetchall()
+    assert len(logs) == 1
+    answered = [q for q in (query_a, query_b) if q.edits]
+    rejected = [
+        q
+        for q in (query_a, query_b)
+        if any("قبلاً پاسخ داده شده" in answer for answer in q.answers)
+    ]
+    assert len(answered) == 1
+    assert len(rejected) == 1
+    session = services.db.get_quiz_session(callback_data.split(":")[1])
+    assert list(session["answers"].keys()) == ["0"]
+
+
+def test_concurrent_quiz_commands_share_one_active_session(tmp_path):
+    services, application = _make_services(tmp_path, quiz_size=2)
+    services.db.add_or_update_word("apple", "سیب")
+    services.db.add_or_update_word("banana", "موز")
+    context = FakeContext(application)
+
+    async def two_quizzes() -> None:
+        await asyncio.gather(
+            cmd_quiz(FakeUpdate(text="/quiz"), context),
+            cmd_quiz(FakeUpdate(text="/quiz"), context),
+        )
+
+    asyncio.run(two_quizzes())
+
+    assert len(application.bot.sent) == 2
+    sessions = services.db.conn.execute(
+        "SELECT id FROM quiz_sessions WHERE status = 'active'"
+    ).fetchall()
+    assert len(sessions) == 1
+    sids = {
+        msg["reply_markup"].inline_keyboard[0][0].callback_data.split(":")[1]
+        for msg in application.bot.sent
+    }
+    assert sids == {sessions[0]["id"]}
+
+
+def test_concurrent_duplicate_text_saves_one_row_and_replies_twice(tmp_path):
+    class SlowWordAI:
+        def __init__(self):
+            self.calls = 0
+
+        def analyze(self, text):
+            self.calls += 1
+            time.sleep(0.05)
+            return AIResult(
+                kind="word",
+                translation="سیب",
+                items=[VocabItem(word="apple", meaning="سیب")],
+            )
+
+    services, application = _make_services(tmp_path, ai=SlowWordAI(), agent_mode="classic")
+    context = FakeContext(application)
+    update_a = FakeUpdate(text="apple")
+    update_b = FakeUpdate(text="apple")
+
+    async def two_messages() -> None:
+        await asyncio.gather(on_text(update_a, context), on_text(update_b, context))
+
+    asyncio.run(two_messages())
+
+    rows = services.db.conn.execute("SELECT word, meaning FROM words").fetchall()
+    assert [(row["word"], row["meaning"]) for row in rows] == [("apple", "سیب")]
+    assert len(update_a.message.replies) == 1
+    assert len(update_b.message.replies) == 1
