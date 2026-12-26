@@ -340,6 +340,10 @@ class VocabularyAI:
                     type(exc).__name__,
                     str(exc)[:300],
                 )
+                if attempt == 0:
+                    # Brief backoff so the retry does not immediately hammer a
+                    # rate-limited or recovering API.
+                    time.sleep(1.0)
         raise AIError(f"AI request failed after retry: {last_error}") from last_error
 
     def agent_reply(

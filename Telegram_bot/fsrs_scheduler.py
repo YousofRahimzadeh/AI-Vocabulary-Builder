@@ -191,8 +191,8 @@ def select_due_words(
 ) -> list[dict[str, Any]]:
     now = ensure_utc(now or utcnow())
     due_rows = db.conn.execute(
-        "SELECT * FROM words WHERE state != ? AND due IS NOT NULL AND due <= ? ORDER BY due ASC, id ASC",
-        (STATE_NEW, to_iso(now)),
+        "SELECT * FROM words WHERE state != ? AND due IS NOT NULL AND due <= ? ORDER BY due ASC, id ASC LIMIT ?",
+        (STATE_NEW, to_iso(now), max(0, int(quiz_size))),
     ).fetchall()
     introduced = count_new_introduced_today(db, now)
     remaining_new = max(0, int(daily_new_limit) - introduced)

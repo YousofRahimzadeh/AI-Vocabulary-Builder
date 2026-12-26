@@ -175,6 +175,26 @@ class Database:
 
     # ---- words ----
 
+    def _update_word_row(
+        self,
+        word_id: int,
+        display: str,
+        meaning: str,
+        example: str,
+        part_of_speech: str,
+        pronunciation: str,
+        source: str,
+        now_iso: str,
+    ) -> None:
+        self.conn.execute(
+            """UPDATE words
+               SET display_word = ?, meaning = ?, example = ?, part_of_speech = ?,
+                   pronunciation = ?, source = ?, updated_at = ?
+               WHERE id = ?""",
+            (display, meaning, example, part_of_speech, pronunciation, source, now_iso, int(word_id)),
+        )
+        self.conn.commit()
+
     def add_or_update_word(
         self,
         word: str,
@@ -193,43 +213,54 @@ class Database:
             raise ValueError("word and meaning are required")
         existing = self.get_word_by_key(key)
         if existing is not None:
-            self.conn.execute(
-                """UPDATE words
-                   SET display_word = ?, meaning = ?, example = ?, part_of_speech = ?,
-                       pronunciation = ?, source = ?, updated_at = ?
-                   WHERE id = ?""",
-                (
-                    display,
-                    meaning,
-                    str(example or "").strip(),
-                    str(part_of_speech or "").strip(),
-                    str(pronunciation or "").strip(),
-                    str(source or existing["source"] or ""),
-                    to_iso(now),
-                    existing["id"],
-                ),
-            )
-            self.conn.commit()
-            return int(existing["id"]), "updated"
-        cur = self.conn.execute(
-            """INSERT INTO words
-               (word, display_word, meaning, example, part_of_speech, pronunciation, source,
-                created_at, updated_at, state, due, step)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, 0)""",
-            (
-                key,
+            self._update_word_row(
+                int(existing["id"]),
                 display,
                 meaning,
                 str(example or "").strip(),
                 str(part_of_speech or "").strip(),
                 str(pronunciation or "").strip(),
-                str(source or "").strip(),
+                str(source or existing["source"] or ""),
                 to_iso(now),
+            )
+            return int(existing["id"]), "updated"
+        try:
+            cur = self.conn.execute(
+                """INSERT INTO words
+                   (word, display_word, meaning, example, part_of_speech, pronunciation, source,
+                    created_at, updated_at, state, due, step)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, 0)""",
+                (
+                    key,
+                    display,
+                    meaning,
+                    str(example or "").strip(),
+                    str(part_of_speech or "").strip(),
+                    str(pronunciation or "").strip(),
+                    str(source or "").strip(),
+                    to_iso(now),
+                    to_iso(now),
+                    to_iso(now),
+                ),
+            )
+            self.conn.commit()
+        except sqlite3.IntegrityError:
+            # Another writer inserted the same word between the lookup and the insert.
+            self.conn.rollback()
+            existing = self.get_word_by_key(key)
+            if existing is None:
+                raise
+            self._update_word_row(
+                int(existing["id"]),
+                display,
+                meaning,
+                str(example or "").strip(),
+                str(part_of_speech or "").strip(),
+                str(pronunciation or "").strip(),
+                str(source or existing["source"] or ""),
                 to_iso(now),
-                to_iso(now),
-            ),
-        )
-        self.conn.commit()
+            )
+            return int(existing["id"]), "updated"
         return int(cur.lastrowid), "added"
 
     def get_word(self, word_id: int) -> dict[str, Any] | None:

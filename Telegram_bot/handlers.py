@@ -89,6 +89,18 @@ MODE_SMART = "smart"
 MODE_CLASSIC = "classic"
 QUIZ_FOLLOWUP_KEYWORDS = ("کوئیز", "کوییز", "آزمون", "quiz")
 
+QUIZ_ERROR_MESSAGES = {
+    "already_answered": "این سؤال قبلاً پاسخ داده شده.",
+    "stale_question": "این سؤال دیگر فعال نیست.",
+    "invalid_session": "این آزمون تمام شده یا دیگر معتبر نیست.",
+    "invalid_option": "گزینه نامعتبر است.",
+    "not_answered": "اول به این سؤال پاسخ بده.",
+}
+
+
+def quiz_error_message(result: dict[str, Any]) -> str:
+    return QUIZ_ERROR_MESSAGES.get(result.get("error"), "خطای غیرمنتظره‌ای پیش آمد.")
+
 
 @dataclass
 class Services:
@@ -289,13 +301,15 @@ async def cmd_delete(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
 async def cmd_export(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     services = _services(context)
     fmt = context.args[0].lower() if context.args else "csv"
+    if fmt not in ("csv", "json"):
+        await update.message.reply_text("استفاده: /export [csv|json]")
+        return
     words = services.db.all_words()
     today = utcnow().astimezone(services.db.tz).date().isoformat()
     if fmt == "json":
         payload = json.dumps(words, ensure_ascii=False, indent=2).encode("utf-8")
         filename = f"vocabulary_{today}.json"
     else:
-        fmt = "csv"
         buffer = io.StringIO()
         fieldnames = [
             "id",
@@ -714,12 +728,7 @@ async def on_quiz_answer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     qi, oi = int(qi), int(oi)
     result = services.quiz_service.answer(sid, qi, oi)
     if "error" in result:
-        messages = {
-            "already_answered": "این سؤال قبلاً پاسخ داده شده.",
-            "stale_question": "این سؤال دیگر فعال نیست.",
-            "invalid_session": "آزمون معتبر نیست.",
-        }
-        await query.answer(messages.get(result["error"], "خطا"), show_alert=False)
+        await query.answer(quiz_error_message(result), show_alert=False)
         return
     await query.answer("✅ درست!" if result["answer"]["correct"] else "❌ اشتباه")
     await query.edit_message_text(
@@ -762,8 +771,7 @@ async def on_quiz_self_grade(update: Update, context: ContextTypes.DEFAULT_TYPE)
     qi, rating = int(qi), int(rating)
     result = services.quiz_service.self_grade(sid, qi, rating)
     if "error" in result:
-        message = "این سؤال قبلاً پاسخ داده شده." if result["error"] == "already_answered" else "خطا"
-        await query.answer(message)
+        await query.answer(quiz_error_message(result))
         return
     await query.answer(f"ثبت شد: {rating_name(rating)}")
     await query.edit_message_text(
@@ -786,7 +794,7 @@ async def on_quiz_override(update: Update, context: ContextTypes.DEFAULT_TYPE) -
     qi, rating = int(qi), int(rating)
     result = services.quiz_service.override(sid, qi, rating)
     if "error" in result:
-        await query.answer("این سؤال پاسخ داده نشده.", show_alert=False)
+        await query.answer(quiz_error_message(result), show_alert=False)
         return
     await query.answer(f"ثبت شد: {rating_name(rating)}")
     await query.edit_message_text(
@@ -809,7 +817,7 @@ async def on_quiz_next(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     qi = int(qi)
     result = services.quiz_service.next(sid, qi)
     if "error" in result:
-        await query.answer("این سؤال پاسخ داده نشده.", show_alert=False)
+        await query.answer(quiz_error_message(result), show_alert=False)
         return
     await query.answer()
     if result["done"]:
