@@ -83,8 +83,9 @@ def main() -> None:
         config = load_config()
     except ConfigError as exc:
         raise SystemExit(f"Configuration error: {exc}")
-    applied = apply_proxy_env(config)
-    logger.info("proxy: %s", f"set ({', '.join(applied)})" if applied else "none")
+    # build_application exports the proxy variables into the environment
+    # before the Gemini client is constructed; only log the key names here.
+    logger.info("proxy: %s", f"set ({', '.join(config.proxy_env)})" if config.proxy_env else "none")
     app = build_application(config)
     logger.info(
         "Bot starting (model=%s, timeout=%.0fs, retention=%.2f, tz=%s)",

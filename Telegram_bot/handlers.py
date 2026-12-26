@@ -354,27 +354,12 @@ async def cmd_stats(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 @owner_only
 async def cmd_quiz(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    services = _services(context)
-    owner_id = update.effective_user.id
-    result = services.quiz_service.start_session(owner_id, now=utcnow(), is_daily=False)
-    if result is None:
-        if services.db.count_words() == 0:
-            await update.message.reply_text(
-                "هنوز کلمه‌ای ذخیره نکردی! یک کلمه یا پاراگراف انگلیسی بفرست تا شروع کنیم."
-            )
-        else:
-            await update.message.reply_text(
-                "🎉 امروز کلمه‌ای برای مرور نیست! کلمه‌های جدید فردا یا بعد از اضافه‌کردن کلمه جدید در دسترس‌ن."
-            )
-        return
-    header = "⏳ ادامه آزمون قبلی" if result["resumed"] else "🎯 آزمون مرور"
-    await send_question(
-        context.bot,
-        update.effective_chat.id,
-        result["session"],
-        result["index"],
-        header=header,
-    )
+    message = update.message
+
+    async def send(out_text: str, reply_markup: Any = None) -> None:
+        await message.reply_text(out_text, reply_markup=reply_markup)
+
+    await start_quiz_flow(context, update.effective_chat.id, update.effective_user.id, send)
 
 
 @owner_only
@@ -540,17 +525,31 @@ async def classic_capture(
     return text_out
 
 
-async def start_quiz_for_chat(context: ContextTypes.DEFAULT_TYPE, chat_id: int, owner_id: int) -> None:
+async def start_quiz_flow(
+    context: ContextTypes.DEFAULT_TYPE,
+    chat_id: int,
+    owner_id: int,
+    send: Any,
+) -> None:
     services = _services(context)
     result = services.quiz_service.start_session(owner_id, now=utcnow(), is_daily=False)
     if result is None:
-        await context.bot.send_message(
-            chat_id=chat_id,
-            text="الان کلمه‌ای برای آزمون نداری؛ اول چند کلمه ذخیره کن یا کمی بعد دوباره امتحان کن.",
-        )
+        if services.db.count_words() == 0:
+            await send("هنوز کلمه‌ای ذخیره نکردی! یک کلمه یا پاراگراف انگلیسی بفرست تا شروع کنیم.")
+        else:
+            await send(
+                "🎉 الان کلمه‌ای برای مرور نیست! کمی بعد یا بعد از اضافه‌کردن کلمه جدید دوباره امتحان کن."
+            )
         return
     header = "⏳ ادامه آزمون قبلی" if result["resumed"] else "🎯 آزمون مرور"
     await send_question(context.bot, chat_id, result["session"], result["index"], header=header)
+
+
+async def start_quiz_for_chat(context: ContextTypes.DEFAULT_TYPE, chat_id: int, owner_id: int) -> None:
+    async def send(out_text: str, reply_markup: Any = None) -> None:
+        await context.bot.send_message(chat_id=chat_id, text=out_text, reply_markup=reply_markup)
+
+    await start_quiz_flow(context, chat_id, owner_id, send)
 
 
 async def smart_turn(

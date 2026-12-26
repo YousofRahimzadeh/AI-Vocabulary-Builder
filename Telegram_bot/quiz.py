@@ -5,7 +5,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from db import Database, ensure_utc, from_iso, to_iso, utcnow
+from db import Database, FSRS_FIELDS, ensure_utc, from_iso, to_iso, utcnow
 from fsrs_scheduler import (
     grade_word,
     rating_from_answer,
@@ -15,18 +15,8 @@ from fsrs_scheduler import (
 )
 from stats import format_quiz_summary, get_stats
 
-PRE_STATE_FIELDS = (
-    "state",
-    "stability",
-    "difficulty",
-    "due",
-    "reps",
-    "lapses",
-    "last_review",
-    "step",
-    "correct_count",
-    "wrong_count",
-)
+# Fields snapshotted before grading so an override can restore the card state.
+PRE_STATE_FIELDS = FSRS_FIELDS
 
 
 def _pre_state(word: dict[str, Any]) -> dict[str, Any]:
